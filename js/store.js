@@ -21,6 +21,7 @@ import * as db from './db.js';
 import { DUE } from './config.js';
 import { setDue, estimateWindow, trimester, isISO, todayISO } from './dates.js';
 import { SEED_RESULTS, SEED_QUESTIONS, DATING_ULTRASOUND_ID, DEFAULT_PROVIDER, gestFor, statusForDate, statusPatch, isOpenQ, dueBanner, resultStatus } from './visits.js';
+import { CATEGORIES, DEFAULT_CATEGORY, isOB, isTime, nextAppointment } from './appointments.js';
 import { SEED_DECISIONS, DEC_STATUS, decStatus, closePatch, mergeDecision } from './decisions.js';
 import { stampFor, severityOf, rankTags, lastCompletedVisit, sinceVisit, daysSince } from './symptoms.js';
 import { BUDGET_LISTS, DEFAULT_CEILING, SEED_COSTS, PURCHASERS, COVERAGE, DEFAULT_COVERAGE, parseMoney } from './budget.js';
@@ -228,18 +229,26 @@ export const store = {
   /** Questions attached to a visit (asked or answered there). */
   questionsForVisit(visitKey) { return this.questions().filter((q) => q.askedAtVisitId === visitKey); },
 
-  // ---------- visits ----------
+  // ---------- visits (appointments, 1.12.0: same collection, same docs) ----------
   visits() { return this.list('visits'); },
+  /** Only the OB visits — what the OB-only features (since last visit, results linking) read. */
+  obVisits() { return this.visits().filter(isOB); },
   visit(key) { const d = this.get('visits', key); return d && !d.deleted ? d : null; },
+  /** The soonest Upcoming appointment of any category (Today's card), or null. */
+  nextAppointment() { return nextAppointment(this.visits(), todayISO()); },
   /**
-   * One tap: a visit for today, Prenatal, at the default provider. The
-   * gestational age is stamped from the app's week math at save time and
-   * stays on the record even if the due date later moves.
+   * Add one. Defaults are today's one-tap OB visit (Prenatal, at the default
+   * provider); the sheet passes a category, a title, a time, an end time and
+   * a location. The gestational age is stamped from the app's week math at
+   * save time and stays on the record even if the due date later moves.
    */
-  addVisit({ date = todayISO(), type = 'Prenatal', time = null } = {}) {
+  addVisit({ date = todayISO(), type = 'Prenatal', time = null, category = DEFAULT_CATEGORY, title = '', endTime = null, location = '' } = {}) {
     const key = 'v-' + this.uid();
+    const cat = CATEGORIES.includes(category) ? category : DEFAULT_CATEGORY;
     return this.write('visits', key, {
-      date, time, type, gest: gestFor(date), provider: DEFAULT_PROVIDER, seenBy: '', attendees: '',
+      date, time: isTime(time) ? time : null, type, gest: gestFor(date),
+      category: cat, title: String(title || '').trim(), endTime: isTime(endTime) ? endTime : null, location: String(location || '').trim(),
+      provider: cat === DEFAULT_CATEGORY ? DEFAULT_PROVIDER : '', seenBy: '', attendees: '',
       status: statusForDate(date, todayISO()),
       vitals: { weight: '', bloodPressure: '', fundalHeight: '', fetalHeartRate: '' },
       summary: '', nextSteps: '',
@@ -251,6 +260,8 @@ export const store = {
     for (const [k, v] of Object.entries(patch)) clean[k] = v === undefined ? null : v;
     if ('date' in clean) clean.gest = gestFor(clean.date);
     if ('vitals' in clean) clean.vitals = { ...(this.visit(key)?.vitals || {}), ...clean.vitals };
+    if ('category' in clean && !CATEGORIES.includes(clean.category)) clean.category = DEFAULT_CATEGORY;
+    for (const f of ['time', 'endTime']) if (f in clean && !isTime(clean[f])) clean[f] = null;
     return this.write('visits', key, clean);
   },
 
@@ -408,7 +419,8 @@ export const store = {
     if ('mood' in clean && !(this.symptoms?.moods || []).includes(clean.mood)) clean.mood = null;
     return this.write('days', day, clean);
   },
-  lastCompletedVisit() { return lastCompletedVisit(this.visits()); },
+  /** The latest Completed OB visit — other categories never move "since last visit". */
+  lastCompletedVisit() { return lastCompletedVisit(this.obVisits()); },
   /** The waiting-room view: everything logged after the latest Completed visit, plus that window's day entries. */
   sinceLastVisit() {
     const r = sinceVisit(this.list('symptoms'), this.lastCompletedVisit());

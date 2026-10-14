@@ -12,7 +12,8 @@ note, the **This week** action card — the plan's logistics for the current wee
 (from `data/week-actions.json`, checkable and synced, with "show all", an add row,
 and a "Next 4 weeks" expander; an empty week shows the next item instead), the
 quick-log row of the **Symptom log** — six tags, tap logs Moderate with an
-Undo, hold for Mild / Moderate / Rough and a note — the next visit, and, once the dating
+Undo, hold for Mild / Moderate / Rough and a note — the **Next appointment** card (the
+soonest Upcoming one of any category, with its + Appointment button), and, once the dating
 ultrasound has a confirmed due date, the due-date banner) · **Timeline** (the v1 trimester timeline; every event opens its guide,
 checklist, completion toggle and notes — and every date is tappable: set the
 real date + time once you have it, or clear it to fall back to the estimate) · **Lists** (the **Budget** first — spent / committed / remaining against an
@@ -28,13 +29,18 @@ Nursery Build, First 30 Days, Classes, plus the two sectioned lists — **Baby
 Clothing & Accessories** and **Nursery Essentials** — with collapsible
 sections, Must / Nice / Later / Skip tags and filter chips, quantities (per
 size for clothing), notes, and read-only info cards for the buying rules,
-skin-care and cloth-diaper notes) · **Visits** (the visit log: one-tap add,
-Upcoming pinned on top, each visit with its date + stamped week, type, provider,
-who you saw, vitals as free text, summary, next steps, and the open questions to
-tick off and answer right there; plus the **Results & labs** section — twelve seeded
+skin-care and cloth-diaper notes) · **Appointments** (1.12.0 — the Visits tab, widened
+to every appointment: **+ Appointment** opens a sheet — title, category, date, time, end
+time, location; only the date is required — and the list pins Upcoming on top with an All ·
+OB · Other filter. Categories: OB visit, Ultrasound / Lab, Class, Tour, Pediatrician,
+Dental, Other. Every appointment has its date + stamped week, location, notes, next steps
+and an **Add to calendar** button (a `.ics` for Apple / Google Calendar, times in
+America/Phoenix, reminders a day and an hour before); an **OB visit** also keeps the visit
+log's type, provider, who you saw, vitals as free text, and the open questions to tick off
+and answer right there; plus the **Results & labs** section — twelve seeded
 records, a status with history, dates, result text, and the dating ultrasound's
 confirmed due date; and the **Symptom log** — by day, with each day's sleep / mood /
-appetite — and **Since last visit**, everything after the latest Completed visit grouped
+appetite — and **Since last visit**, everything after the latest Completed OB visit grouped
 by tag with counts and a Copy-as-text button for the waiting room) · **Notes & Questions** (one tab, two segments:
 **Questions** — Open / Asked / Answered / No longer relevant, with an Open ·
 Answered · All filter; answered ones fold up with the answer and the visit they
@@ -44,7 +50,8 @@ the scripted lines, fill-in fields, nice-to-haves and the ER box; and
 **Listen**: podcast episodes grouped by host, each opening in the browser, with
 a shared "listened" tick per episode).
 
-Routes: `#checklists/budget` · `#checklists/decisions` · `#visits` / `#visits/v/<key>` / `#visits/r/<key>` /
+Routes: `#checklists/budget` · `#checklists/decisions` · `#visits` (the Appointments tab — the route
+keeps its name, so every old link works) / `#visits/v/<key>` / `#visits/r/<key>` /
 `#visits/symptoms` / `#visits/since` · `#notes` /
 `#notes/questions` / `#notes/notes` · `#resources` / `#resources/obcall` / `#resources/wombkeepers`. The pre-1.2 `#questions` and `#obcall` still work — the
 router redirects them.
@@ -102,14 +109,15 @@ npm run icons
 | `js/weekactions.js` · `data/week-actions.json` · `tests/weekactions.test.js` | "This week": week lookups, the empty-week fallback, the four-week lookahead, link targets · the twenty-seven seeds (plain logistics — the plan timeline plus the Wombkeepers guide's, each citing its page) · tests, incl. the pinned check that the pill and the growing card read the same week |
 | `js/budget.js` · `js/budgetview.js` · `tests/budget.test.js` | Spend tracker: the three numbers, bar tones, breakdowns, the unpriced filter, money parsing, the breast-pump seed overlay · the page + the cost editor / money tags on items · tests against a hand-checked example |
 | `js/decisions.js` · `js/decisionsview.js` · `tests/decisions.test.js` | Open Decisions Log: seeds (titles, owners, the two target weeks), sort order, week → date under the live anchor, the close gate · the page · tests |
-| `js/visits.js` · `js/visitsview.js` · `tests/visits.test.js` | Visits + Results & labs: pure logic and seeds (types, statuses, the gestational stamp, the due-date banner) · the tab · tests, pinned to Phoenix dates across 2026→2027 |
+| `js/visits.js` · `js/visitsview.js` · `tests/visits.test.js` | Visits + Results & labs: pure logic and seeds (types, statuses, the gestational stamp, the due-date banner) · the Appointments tab (list, the appointment page, the result page, the **+ Appointment** sheet, the calendar link) · tests, pinned to Phoenix dates across 2026→2027 |
+| `js/appointments.js` · `tests/appointments.test.js` | Appointments (1.12.0): the seven categories (absent = OB visit), the title rule, the All · OB · Other filter, "next appointment" across categories, and the `.ics` builder — America/Phoenix wall time with the TZID and a one-rule VTIMEZONE (−0700, no DST), an hour's default length by clock arithmetic, two VALARMs, RFC 5545 escaping + folding · tests at 20:00 / 23:59 / 00:01 Phoenix and on both US DST switch days |
 | `js/wombkeepers.js` · `js/wombkeepersview.js` · `data/wombkeepers.json` · `tests/wombkeepers.test.js` | Wombkeepers provider content (1.10.0): the guide extract copied as-is · link + band helpers · the pager card at the top of Resources and the reference page at `#resources/wombkeepers` (fifteen collapsible sections, each with its page attribution; First Call linked at the end) · shape + helper tests. Display only — nothing reads it into logic; the one derivation is which "When to call" band starts open, from the pill's week. |
 | `js/obcall.js` · `tests/obcall.test.js` | OB Call content, verbatim from `2026-09-16_OB_First_Call_Guide_v1.pdf` (pure data) + shape tests |
 | `data/seed.json` | All events, guide sections and checklist items extracted verbatim from v1; each event also carries `est` — its estimate as week/day of pregnancy, or a fixed calendar date |
 | `data/resources.json` · `tests/resources.test.js` | Resources tab content (Listen episodes, verbatim from `Pregnancy_Podcast_Guide_v2.pdf`) + shape tests. Add new resources here. |
 | `data/lists.json` · `tests/lists.test.js` · `tools/extract-lists.mjs` | The sectioned lists (Clothing & Accessories, Nursery Essentials), extracted verbatim from `2026-09-25_Baby_Clothing_Nursery_Lists_v1.md` by `npm run lists`; the test re-reads the markdown and checks every row. Items carry `priority`, `qty` or per-size `sizes`, `notes`, and `child` (night-caddy contents); sections carry `intro`, `note`, `infoBefore` / `infoAfter` cards. |
 | `tools/extract-seed.mjs` · `tools/make-icons.mjs` | v1 seed extractor · dependency-free icon generator |
-| `sw.js` · `manifest.webmanifest` · `icons/` | PWA bits |
+| `sw.js` · `manifest.webmanifest` · `icons/` | PWA bits. The worker also answers `appointments/<key>.ics?ics=…` with the file as `text/calendar` (1.12.0) — that is what makes iPhone Safari, standalone included, hand an "Add to calendar" tap to Apple Calendar; without a worker in control the link falls back to a Blob download |
 | `firestore.rules` · `firebase-config.example.js` | Sync setup templates |
 
 Data model: one IndexedDB store of documents shaped `{ id: "coll/key", coll, key,
@@ -125,7 +133,10 @@ household's due date — absent means the config default; `setBy` / `setAt` /
 math when the date was saved, plus the due date it was counted against —
 `provider`, `seenBy`, `attendees`, `vitals` {weight, bloodPressure,
 fundalHeight, fetalHeartRate — free text}, `summary`, `nextSteps`, `status`
-Upcoming / Completed), `results` (state for the twelve seeded records in
+Upcoming / Completed — and, from 1.12.0, the optional `category` (one of the seven;
+absent reads as OB visit, so no doc was rewritten), `title`, `location` and `endTime`;
+a new doc carries all of them, 22 fields, 23 with `deleted` — the Firestore rules cap
+a doc at 40), `results` (state for the twelve seeded records in
 `js/visits.js` plus custom ones: `status` with a `history` of {status, at, by},
 `scheduledDate`, `resultDate`, `result`, `notes`, `linkedVisitId`; the dating
 ultrasound also carries `confirmedDueDate`), `decisions` (state for the thirteen
@@ -294,7 +305,14 @@ export contains every check, note, question and event state. The seed content
   theme it saw so the first paint is already right. Warnings (danger, over budget, blocked, late) keep
   their own colour in every theme.
 * **UI checks.** `docs/ui-baseline.md` + `docs/ui-baseline/` are the pre-R-1 record (UI-0);
-  `docs/ui/<version>/` holds every tab at 390px and 1280px per theme.
+  `docs/ui/<version>/` holds every tab at 390px and 1280px per theme. From 1.12.0 the capture seeds
+  three appointments first (two upcoming, one completed) so Today's card and the Appointments list
+  show real rows; the clock is fixed at Wed Oct 14 2026 12:00 America/Phoenix.
+* **Add to calendar.** Every dated appointment has one. The `.ics` is built on the phone (no server,
+  no calendar API) with the appointment's wall time in America/Phoenix and the zone defined inline, so
+  a calendar in any zone shows the right hour and DST never moves it. The reminders are a day and an
+  hour before; an appointment without a time is an all-day event. On iPhone the file opens straight
+  into Calendar ("Add"); on Android / desktop it downloads and opens in the calendar app.
 
 * **Week math.** Weeks count from LMP (Aug 3), exactly as v1 did: the due date
   is 40w1d and every "WEEK N" Tuesday on the timeline is Nw1d. The countdown

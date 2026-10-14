@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { startSync } from './sync.js';
 import { views, dateEditor } from './views.js';
 import { symptomSheet } from './symptomsview.js';
+import { apptSheet } from './visitsview.js';
 import { summary } from './dates.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -152,6 +153,7 @@ async function registerSW() {
   $('#app').hidden = false;
   dateEditor.bind();
   symptomSheet.bind();
+  apptSheet.bind();
   updateMini();
   route();
   if (!store.identity?.user || !store.identity?.code) showIdentity();

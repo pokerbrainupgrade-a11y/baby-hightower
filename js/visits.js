@@ -44,6 +44,9 @@ export function sortVisits(list) {
   const byDate = (dir) => (a, b) => {
     const da = a.date || '', db = b.date || '';
     if (da !== db) { if (!da) return 1; if (!db) return -1; return da < db ? -dir : dir; }
+    // same day: by time (1.12.0 — an untimed one sorts after the timed ones), then newest first
+    const ta = /^\d{2}:\d{2}$/.test(a.time || '') ? a.time : '99:99', tb = /^\d{2}:\d{2}$/.test(b.time || '') ? b.time : '99:99';
+    if (ta !== tb) return ta < tb ? -dir : dir;
     return (b.createdAt || 0) - (a.createdAt || 0);
   };
   return {

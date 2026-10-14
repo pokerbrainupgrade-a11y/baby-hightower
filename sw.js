@@ -2,7 +2,7 @@
 // shell, network-first for firebase-config.js, stale-while-revalidate for the
 // Firebase SDK. Bump VERSION (and APP_VERSION in js/config.js) on every deploy —
 // the app shows an "Update ready" toast and reloads on tap.
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const SHELL = `bh-shell-${VERSION}`;
 const RUNTIME = 'bh-runtime';
 
@@ -13,7 +13,7 @@ const SHELL_URL = './';
 const ASSETS = [
   './', './manifest.webmanifest',
   './css/app.css',
-  './js/app.js', './js/views.js', './js/store.js', './js/sync.js', './js/db.js', './js/dates.js', './js/config.js', './js/obcall.js', './js/ui.js', './js/visits.js', './js/visitsview.js', './js/decisions.js', './js/decisionsview.js', './js/symptoms.js', './js/symptomsview.js', './js/budget.js', './js/budgetview.js', './js/weekactions.js', './js/wombkeepers.js', './js/wombkeepersview.js',
+  './js/app.js', './js/views.js', './js/store.js', './js/sync.js', './js/db.js', './js/dates.js', './js/config.js', './js/obcall.js', './js/ui.js', './js/visits.js', './js/visitsview.js', './js/appointments.js', './js/decisions.js', './js/decisionsview.js', './js/symptoms.js', './js/symptomsview.js', './js/budget.js', './js/budgetview.js', './js/weekactions.js', './js/wombkeepers.js', './js/wombkeepersview.js',
   './data/seed.json', './data/lists.json', './data/resources.json', './data/symptoms.json', './data/week-actions.json', './data/wombkeepers.json',
   './fonts/fraunces.woff2', './fonts/nunito.woff2',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
@@ -53,12 +53,26 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   if (url.origin === location.origin) {
+    // appointments/<key>.ics?ics=<the file> — answered here as text/calendar, which is what
+    // makes iPhone Safari hand it to Apple Calendar (and desktop browsers download it).
+    // Checked before the navigation branch: a tap on the link is a navigation.
+    if (url.pathname.endsWith('.ics')) return e.respondWith(icsResponse(url));
     if (url.pathname.endsWith('/firebase-config.js')) return e.respondWith(networkFirst(req));
     if (req.mode === 'navigate') return e.respondWith(shellFirst(req));
     return e.respondWith(cacheFirst(req));
   }
   if (url.hostname === 'www.gstatic.com') return e.respondWith(staleWhileRevalidate(req));
 });
+
+function icsResponse(url) {
+  const ics = url.searchParams.get('ics');
+  if (!ics) return new Response('Not found', { status: 404 });
+  const name = url.pathname.split('/').pop().replace(/[^\w.-]+/g, '') || 'appointment.ics';
+  return new Response(ics, {
+    status: 200,
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `inline; filename="${name}"`, 'Cache-Control': 'no-store' },
+  });
+}
 
 async function shellFirst(req) {
   const shell = await caches.open(SHELL);

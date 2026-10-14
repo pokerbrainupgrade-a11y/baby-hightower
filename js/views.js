@@ -9,14 +9,15 @@ import { summary, todayISO, formatGestation, formatStamp, formatDate, formatTime
 import { APP_VERSION, DUE, USERS } from './config.js';
 import { OB_CALL } from './obcall.js';
 import { esc, rich, stamp, progressBar, uiState } from './ui.js';
-import { visits } from './visitsview.js';
+import { visits, apptSheet, catChip } from './visitsview.js';
 import { decisions } from './decisionsview.js';
 import { quickRow, bindQuickRow } from './symptomsview.js';
 import { budget, costEditor, costFoot, readCostEditor } from './budgetview.js';
 import { BUDGET_LISTS, summarize, fmtMoney } from './budget.js';
 import { SHOW, actionsFor, nextAfter, upcoming, weekRange, linkHash, linkTarget, categoryOf } from './weekactions.js';
 import { decStatus } from './decisions.js';
-import { Q_FILTERS, qStatus, qPasses, sortVisits, visitType } from './visits.js';
+import { Q_FILTERS, qStatus, qPasses } from './visits.js';
+import { appointmentTitle, whenLine } from './appointments.js';
 import { pagerCard, bindPager, wombkeepersPage } from './wombkeepersview.js';
 export { uiState };
 
@@ -262,6 +263,7 @@ const today = {
         location.hash = `#${linkHash(link.dataset.waLink)}`;
       }
     });
+    this.frame.addEventListener('click', (e) => { if (e.target.closest('[data-appt-add]')) apptSheet.open(); });
     // The due-date banner's one action (and its way back). Both confirm first
     // and both are ordinary settings/due writes stamped with who and when.
     this.frame.addEventListener('click', (e) => {
@@ -291,7 +293,7 @@ const today = {
     const open = store.openQuestions().length;
     const banner = store.dueBanner();
     const dueDoc = store.dueDoc;
-    const nextVisit = sortVisits(store.visits()).upcoming[0];
+    const nextAppt = store.nextAppointment();
     const pill = s.weekLabel === '40+'
       ? `<b>40+</b><span>weeks — any moment now</span>`
       : `<b>${s.g.weeks}w ${s.g.day}d</b><span>pregnant today</span>`;
@@ -320,7 +322,15 @@ const today = {
       <div class="sec"><div class="sec-head"><h2 class="serif">Up next</h2><small>${next.length ? 'tap for the plan' : ''}</small></div>
         ${next.length ? `<div class="spine">${next.map((e) => eventCard(e, s.iso)).join('')}</div>` : `<div class="empty"><b>Nothing left on the timeline</b>Everything's either done or behind you.</div>`}
       </div>
-      ${nextVisit ? `<button class="linkrow" data-go="visits/v/${esc(nextVisit.key)}"><span>Next visit: ${nextVisit.date ? formatDate(nextVisit.date) : 'date to set'} · ${esc(visitType(nextVisit))}<small>${nextVisit.time ? `${formatTime(nextVisit.time)} · ` : ''}${esc(nextVisit.provider || '')}</small></span><span class="arrow">→</span></button>` : ''}
+      <div class="sec next-appt"><div class="sec-head"><h2 class="serif">Next appointment</h2><small>${nextAppt ? 'any category' : ''}</small></div>
+        ${nextAppt ? `<button class="card visit-card upcoming" data-go="visits/v/${esc(nextAppt.key)}">
+          <div class="ev-date">${esc(whenLine(nextAppt))}</div>
+          <div class="ev-title">${esc(appointmentTitle(nextAppt))}</div>
+          ${nextAppt.location ? `<div class="ev-note">${esc(nextAppt.location)}</div>` : nextAppt.provider ? `<div class="ev-note">${esc(nextAppt.provider)}</div>` : ''}
+          <div class="v-foot">${catChip(nextAppt)}</div>
+        </button>` : `<div class="empty"><b>Nothing scheduled</b>Add the next one — OB visit, scan, class, tour, anything.</div>`}
+        <button class="btn" data-appt-add>+ Appointment</button>
+      </div>
       <button class="linkrow" data-go="notes/questions"><span>${open ? `${open} question${open === 1 ? '' : 's'} queued for the next visit` : 'No questions queued for the next visit'}<small>Anyone can add one, anytime</small></span><span class="arrow">→</span></button>
       ${overdue.length ? `<button class="linkrow" data-go="timeline"><span>${overdue.length} past event${overdue.length === 1 ? '' : 's'} not marked complete<small>Open the timeline to tick them off</small></span><span class="arrow">→</span></button>` : ''}`;
   },
