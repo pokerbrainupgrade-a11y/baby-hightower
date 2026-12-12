@@ -111,6 +111,8 @@ npm run icons
 | `js/decisions.js` · `js/decisionsview.js` · `tests/decisions.test.js` | Open Decisions Log: seeds (titles, owners, the two target weeks), sort order, week → date under the live anchor, the close gate · the page · tests |
 | `js/visits.js` · `js/visitsview.js` · `tests/visits.test.js` | Visits + Results & labs: pure logic and seeds (types, statuses, the gestational stamp, the due-date banner) · the Appointments tab (list, the appointment page, the result page, the **+ Appointment** sheet, the calendar link) · tests, pinned to Phoenix dates across 2026→2027 |
 | `js/appointments.js` · `tests/appointments.test.js` | Appointments (1.12.0): the seven categories (absent = OB visit), the title rule, the All · OB · Other filter, "next appointment" across categories, and the `.ics` builder — America/Phoenix wall time with the TZID and a one-rule VTIMEZONE (−0700, no DST), an hour's default length by clock arithmetic, two VALARMs, RFC 5545 escaping + folding · tests at 20:00 / 23:59 / 00:01 Phoenix and on both US DST switch days |
+| `js/reminders.js` · `js/remindersview.js` · `tests/reminders.test.js` | Appointment reminders (1.13.0): the 14 / 7 / 1-day rules, the copy, the sent markers and what Settings shows · this phone's permission + push subscription · tests, including the sender against an in-memory Firestore |
+| `tools/reminders/` · `.github/workflows/reminders.yml` | The daily sender, with its own `package.json` + lockfile so the app stays dependency-free · its 7:07 AM Phoenix schedule. Logs are public: counts only |
 | `js/wombkeepers.js` · `js/wombkeepersview.js` · `data/wombkeepers.json` · `tests/wombkeepers.test.js` | Wombkeepers provider content (1.10.0): the guide extract copied as-is · link + band helpers · the pager card at the top of Resources and the reference page at `#resources/wombkeepers` (fifteen collapsible sections, each with its page attribution; First Call linked at the end) · shape + helper tests. Display only — nothing reads it into logic; the one derivation is which "When to call" band starts open, from the pill's week. |
 | `js/obcall.js` · `tests/obcall.test.js` | OB Call content, verbatim from `2026-09-16_OB_First_Call_Guide_v1.pdf` (pure data) + shape tests |
 | `data/seed.json` | All events, guide sections and checklist items extracted verbatim from v1; each event also carries `est` — its estimate as week/day of pregnancy, or a fixed calendar date |
@@ -121,7 +123,7 @@ npm run icons
 | `firestore.rules` · `firebase-config.example.js` | Sync setup templates |
 
 Data model: one IndexedDB store of documents shaped `{ id: "coll/key", coll, key,
-updatedAt, updatedBy, ...fields }` across thirteen collections — `events` (per-event
+updatedAt, updatedBy, ...fields }` across fourteen collections — `events` (per-event
 done/notes, plus the confirmed `date`, `time`, `dateBy`, `dateAt` once one is
 entered), `items` (checklist checks, edits, custom items), `notes`, `questions`,
 `obcall` (first-call checks, fill-in fields and per-step notes), `resources`
@@ -147,7 +149,9 @@ Blocked / Closed, `context`, `blockedBy`, `unblocks`, `decision`, `closedAt`,
 `severity` 1–3, `note`, `day` in Phoenix, `at`, and `gest` — the week stamped at
 save, never rewritten), `days` (keyed by date: `sleepHours`, `mood`, `appetite`), `weekactions` (done /
 `doneBy` / `doneAt` on the "This week" seeds, plus `custom` items with `week`,
-`title`, `category`).
+`title`, `category`), `devices` (one doc per phone that turned reminders on: `endpoint`,
+`keys`, `who`, `enabled`). The sender also keeps `remindersSent`
+(`{visit}_{date}_{threshold}`) in Firestore; the phones never read it.
 Twelve OB questions are seeded as content (`SEED_QUESTIONS` in `js/visits.js`, 1.10.0): they show as Open with no doc, and the first action on one writes its doc (carrying the text). `data/pending-wombkeepers-seeds.json` holds Wombkeepers-sourced seeds for F7–F10; the app doesn't read it.
 Questions gained `askedAtVisitId`
 and the `dropped` status; anything written before 1.5.0 reads as Open. Items on
@@ -289,7 +293,27 @@ To confirm it's installed: Settings (gear, top right) → "Installed: Home scree
 
 ---
 
-## 5. Backups
+## 5. Appointment reminders
+
+Settings → Reminders → **Turn on reminders on this phone**, once on each phone (on iPhone, from the
+Home Screen app). Each morning around 7 AM Phoenix a GitHub Actions job (**Appointment reminders**)
+pushes what's due: two weeks, one week and one day before. An appointment booked late gets one
+catch-up reminder, not three; moving the date starts it over; Completed, deleted and undated ones
+are skipped. Tapping a reminder opens that appointment.
+
+* **Secrets** (repo → Settings → Secrets and variables → Actions): `FIREBASE_SERVICE_ACCOUNT` (the
+  JSON key), `HOUSEHOLD_CODE` (exactly as typed in the app), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+  The public VAPID key is in `js/config.js`; replacing the pair means turning reminders on again on
+  each phone.
+* **Test it:** Actions → Appointment reminders → Run workflow → tick **test**. Every phone with
+  reminders on gets "Test reminder (test:true)"; nothing is recorded.
+* **If a run fails** GitHub emails the repo owner. The log says which step, never any content.
+* **GitHub pauses scheduled jobs in a public repo after 60 days without a commit.** It emails first;
+  Actions → Appointment reminders → **Enable workflow** turns it back on.
+
+---
+
+## 6. Backups
 
 Settings → **Export everything as JSON**. On iPhone this opens the share sheet
 (save to Files, AirDrop to the Mac, etc.); elsewhere it downloads a file. The
@@ -298,7 +322,7 @@ export contains every check, note, question and event state. The seed content
 
 ---
 
-## 6. Things to know
+## 7. Things to know
 
 * **Theme.** Settings → Theme: Current, Boy or Girl. It's a household setting (`settings/theme`, with
   who and when), so both phones follow it; switching asks first. Each phone also remembers the last

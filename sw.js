@@ -2,7 +2,7 @@
 // shell, network-first for firebase-config.js, stale-while-revalidate for the
 // Firebase SDK. Bump VERSION (and APP_VERSION in js/config.js) on every deploy —
 // the app shows an "Update ready" toast and reloads on tap.
-const VERSION = '1.12.1';
+const VERSION = '1.13.0';
 const SHELL = `bh-shell-${VERSION}`;
 const RUNTIME = 'bh-runtime';
 
@@ -13,7 +13,7 @@ const SHELL_URL = './';
 const ASSETS = [
   './', './manifest.webmanifest',
   './css/app.css',
-  './js/app.js', './js/views.js', './js/store.js', './js/sync.js', './js/db.js', './js/dates.js', './js/config.js', './js/obcall.js', './js/ui.js', './js/visits.js', './js/visitsview.js', './js/appointments.js', './js/decisions.js', './js/decisionsview.js', './js/symptoms.js', './js/symptomsview.js', './js/budget.js', './js/budgetview.js', './js/weekactions.js', './js/wombkeepers.js', './js/wombkeepersview.js',
+  './js/app.js', './js/views.js', './js/store.js', './js/sync.js', './js/db.js', './js/dates.js', './js/config.js', './js/obcall.js', './js/ui.js', './js/visits.js', './js/visitsview.js', './js/appointments.js', './js/decisions.js', './js/decisionsview.js', './js/symptoms.js', './js/symptomsview.js', './js/budget.js', './js/budgetview.js', './js/weekactions.js', './js/wombkeepers.js', './js/wombkeepersview.js', './js/reminders.js', './js/remindersview.js',
   './data/seed.json', './data/lists.json', './data/resources.json', './data/symptoms.json', './data/week-actions.json', './data/wombkeepers.json',
   './fonts/fraunces.woff2', './fonts/nunito.woff2',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
@@ -46,6 +46,33 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
+
+// ---------- appointment reminders (sent by tools/reminders/send.mjs) ----------
+// Every push must show something: iPhone cancels a subscription whose pushes don't.
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data?.json() || {}; } catch { /* not ours to read — still show the fallback */ }
+  e.waitUntil(self.registration.showNotification(m.title || 'Baby Hightower', {
+    body: m.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { url: m.url || './' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(openApp(e.notification.data?.url));
+});
+
+// An open app is focused and told where to go (app.js moves the hash — no reload, nothing
+// half-typed is lost); otherwise the app opens there.
+async function openApp(path) {
+  const scope = self.registration.scope;
+  let url = new URL(path || './', scope);
+  if (!url.href.startsWith(scope)) url = new URL(scope);
+  const open = (await self.clients.matchAll({ type: 'window' })).find((c) => c.url.startsWith(scope));
+  if (!open) return self.clients.openWindow(url.href);
+  open.postMessage({ type: 'open', hash: url.hash });
+  return open.focus();
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;

@@ -18,6 +18,7 @@ import { SHOW, actionsFor, nextAfter, upcoming, weekRange, linkHash, linkTarget,
 import { decStatus } from './decisions.js';
 import { Q_FILTERS, qStatus, qPasses } from './visits.js';
 import { appointmentTitle, whenLine } from './appointments.js';
+import { remindersField, refreshReminders, turnOnReminders, turnOffReminders } from './remindersview.js';
 import { pagerCard, bindPager, wombkeepersPage } from './wombkeepersview.js';
 export { uiState };
 
@@ -1010,6 +1011,8 @@ const settings = {
       else if (act === 'export') exportJSON();
       else if (act === 'update') navigator.serviceWorker?.getRegistration().then((r) => r?.update()).then(() => window.toast?.('Checked for updates'));
       else if (act === 'reload') location.reload();
+      else if (act === 'rem-on') turnOnReminders().then(() => this.update());
+      else if (act === 'rem-off') turnOffReminders().then(() => this.update());
       else if (act === 'due-reset') store.setDueDate(null).then(() => window.toast?.(`Due date back to ${formatDate(DUE, { year: true })}`));
       else if (act === 'theme') {
         const theme = t.dataset.val;
@@ -1037,6 +1040,7 @@ const settings = {
       location.reload(); // restart sync against the new household
     });
     this.update();
+    refreshReminders().then(() => this.update());
   },
   update() {
     const id = store.identity || {};
@@ -1056,6 +1060,7 @@ const settings = {
         <div class="opts theme-opts" role="group" aria-label="Theme">${THEMES.map((th) => `<button type="button" class="opt${store.theme === th ? ' on' : ''}" data-act="theme" data-val="${th}" aria-pressed="${store.theme === th}"><i class="swatch" data-swatch="${th}" aria-hidden="true"></i>${THEME_LABEL[th]}</button>`).join('')}</div>
         <small>${store.themeDoc?.theme ? `Set by ${stamp(store.themeDoc.setBy, store.themeDoc.setAt)}. ` : 'The default. '}Shared: both phones follow it.</small>
       </div>
+      ${remindersField(standalone)}
       <form class="field" id="dueForm"><span>Due date</span>
         <div class="addrow" style="padding:0"><input type="date" name="due" data-hold value="${esc(store.due)}" required><button class="btn sm primary" type="submit">Save</button></div>
         <small>${dueDoc?.due ? `Set by ${stamp(dueDoc.updatedBy, dueDoc.updatedAt)}. ` : `The default (${formatDate(DUE, { year: true })}). `}Every "week N" estimate on the timeline moves with it; dates you've confirmed stay put. Weeks count from LMP ${formatDate(currentLMP(), { year: true })}.</small>

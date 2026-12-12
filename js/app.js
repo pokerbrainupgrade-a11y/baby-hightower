@@ -136,6 +136,10 @@ async function registerSW() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloading) return; reloading = true; location.reload();
     });
+    // a tapped reminder while the app is already open (sw.js, notificationclick)
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data?.type === 'open' && /^#./.test(e.data.hash || '')) location.hash = e.data.hash;
+    });
     // look for a new version whenever the app is foregrounded
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   } catch (e) { console.warn('SW registration failed', e); }

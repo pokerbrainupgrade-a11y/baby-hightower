@@ -10,7 +10,8 @@
 // content, only what's filled in becomes a doc), decisions (the Open Decisions
 // Log mirror — seeded the same way; never deleted), symptoms (one doc per
 // logged symptom), days (one doc per calendar day: sleep, mood, appetite),
-// weekactions (done state on the "This week" seeds + items added by hand).
+// weekactions (done state on the "This week" seeds + items added by hand),
+// devices (one doc per phone that turned reminders on: its push subscription).
 // Deletes are soft (`deleted: true`) so they replicate.
 //
 // Checklist *content* (the lists and their seed items) is not stored: it comes
