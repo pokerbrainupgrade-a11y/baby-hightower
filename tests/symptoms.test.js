@@ -134,7 +134,8 @@ test('the copy text: a header, one line per tag with counts, the entries, then t
   assert.equal(sinceText({ visit: null, entries: [], tags: TAGS, days: [] }), 'All symptoms logged — 0 entries');
 });
 
-test('store: since-last-visit end to end, day entries validated, delete is soft and undoable', async () => {
+test('store: since-last-visit end to end, day entries validated, delete is soft and undoable', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-14T12:00:00-07:00') });   // the fixtures' "today"
   fresh();
   const v1 = await store.addVisit({ date: '2026-09-16' }); await store.saveVisit(v1, { status: 'Completed' });
   const v2 = await store.addVisit({ date: '2026-10-06', time: '10:30' }); await store.saveVisit(v2, { status: 'Completed' });

@@ -70,7 +70,8 @@ test('an old doc is read, not migrated: the store never touches it until someone
   assert.equal(categoryOf(after), 'OB visit');
 });
 
-test('a new appointment writes every field once, well under the 40-field rule; an OB one keeps the provider default', async () => {
+test('a new appointment writes every field once, well under the 40-field rule; an OB one keeps the provider default', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-14T12:00:00-07:00') });   // the fixtures' "today"
   fresh();
   const ob = store.visit(await store.addVisit({ date: '2026-10-20' }));
   assert.equal(ob.category, 'OB visit');
