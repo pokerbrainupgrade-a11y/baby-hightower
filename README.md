@@ -81,7 +81,7 @@ npm test
 ```
 
 Regenerate the seed data from the v1 HTML, the sectioned lists from their
-markdown, or the icons:
+markdown:
 
 ```bash
 npm run seed
@@ -89,10 +89,6 @@ npm run seed
 
 ```bash
 npm run lists
-```
-
-```bash
-npm run icons
 ```
 
 ### Layout
@@ -118,7 +114,7 @@ npm run icons
 | `data/seed.json` | All events, guide sections and checklist items extracted verbatim from v1; each event also carries `est` — its estimate as week/day of pregnancy, or a fixed calendar date |
 | `data/resources.json` · `tests/resources.test.js` | Resources tab content (Listen episodes, verbatim from `Pregnancy_Podcast_Guide_v2.pdf`) + shape tests. Add new resources here. |
 | `data/lists.json` · `tests/lists.test.js` · `tools/extract-lists.mjs` | The sectioned lists (Clothing & Accessories, Nursery Essentials), extracted verbatim from `2026-09-25_Baby_Clothing_Nursery_Lists_v1.md` by `npm run lists`; the test re-reads the markdown and checks every row. Items carry `priority`, `qty` or per-size `sizes`, `notes`, and `child` (night-caddy contents); sections carry `intro`, `note`, `infoBefore` / `infoAfter` cards. |
-| `tools/extract-seed.mjs` · `tools/make-icons.mjs` | v1 seed extractor · dependency-free icon generator |
+| `tools/extract-seed.mjs` | v1 seed extractor |
 | `sw.js` · `manifest.webmanifest` · `icons/` | PWA bits. The worker also answers `appointments/<key>.ics?ics=…` with the file as `text/calendar` (1.12.0) — that is what makes iPhone Safari, standalone included, hand an "Add to calendar" tap to Apple Calendar; without a worker in control the link falls back to a Blob download |
 | `firestore.rules` · `firebase-config.example.js` | Sync setup templates |
 
