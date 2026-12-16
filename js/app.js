@@ -8,6 +8,7 @@ import { summary } from './dates.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const TABS = ['today', 'timeline', 'checklists', 'visits', 'notes', 'resources'];
+const PAGES = ['settings', 'gallery'];   // reached from a tab: no tab button, and not remembered as the last tab
 // Routes from before 1.2.0, when OB Questions and OB Call were their own tabs.
 // Anything still pointing at them (bookmarks, the remembered tab, an old
 // linkrow) lands on the right segment / sub-page of the tab that absorbed them.
@@ -48,7 +49,7 @@ function route() {
     [tab, ...params] = LEGACY[tab].split('/').concat(params);
     history.replaceState(null, '', `#${[tab, ...params].join('/')}`);
   }
-  const name = tab === 'settings' ? 'settings' : TABS.includes(tab) ? tab : 'today';
+  const name = PAGES.includes(tab) || TABS.includes(tab) ? tab : 'today';
   if (TABS.includes(name)) localStorage.setItem('bh.tab', name);
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
   const key = `${name}/${params.join('/')}`;
@@ -62,7 +63,7 @@ function route() {
     current = views[name];
     current.render($('#view'), params);
   }
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  window.scrollTo({ top: current.scrollTop?.() || 0, behavior: 'instant' });
 }
 
 document.addEventListener('click', (e) => {

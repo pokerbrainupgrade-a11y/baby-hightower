@@ -11,8 +11,9 @@
 // Log mirror — seeded the same way; never deleted), symptoms (one doc per
 // logged symptom), days (one doc per calendar day: sleep, mood, appetite),
 // weekactions (done state on the "This week" seeds + items added by hand),
-// devices (one doc per phone that turned reminders on: its push subscription).
-// Deletes are soft (`deleted: true`) so they replicate.
+// devices (one doc per phone that turned reminders on: its push subscription),
+// photos (one doc per photo, the picture inside it as a JPEG data URL).
+// Deletes are soft (`deleted: true`) so they replicate; a photo's also clears the picture.
 //
 // Checklist *content* (the lists and their seed items) is not stored: it comes
 // from data/seed.json plus data/lists.json and is merged in at boot. Only
@@ -27,6 +28,7 @@ import { SEED_DECISIONS, DEC_STATUS, decStatus, closePatch, mergeDecision } from
 import { stampFor, severityOf, rankTags, lastCompletedVisit, sinceVisit, daysSince } from './symptoms.js';
 import { BUDGET_LISTS, DEFAULT_CEILING, SEED_COSTS, PURCHASERS, COVERAGE, DEFAULT_COVERAGE, parseMoney } from './budget.js';
 import { CATEGORIES as WA_CATEGORIES, weekOf as waWeek } from './weekactions.js';
+import { sortPhotos, photoPatch, DELETED, settleDelete } from './gallery.js';
 
 const IDENTITY_KEY = 'bh.identity';
 /** R-1 themes. The choice is a household setting (settings/theme), so both phones follow it. */
@@ -123,11 +125,16 @@ export const store = {
 
   remove(coll, key) { return this.write(coll, key, { deleted: true }); },
 
-  /** A document arriving from the other phone. Newer wins; ties keep local. */
+  /** A document arriving from the other phone. Newer wins; ties keep local. A deleted photo stays deleted. */
   async applyRemote(doc) {
     if (!doc?.id || !doc.coll || !doc.key) return false;
     const local = this.docs.get(doc.id);
-    if (local && (local.updatedAt || 0) >= (doc.updatedAt || 0)) return false;
+    const gone = settleDelete(local, doc);
+    if (gone) {
+      if (gone.push) this.remote?.(gone.doc);   // the server still holds the picture: clear it there too
+      if (local?.deleted && !local.image) return false;
+      doc = gone.doc;
+    } else if (local && (local.updatedAt || 0) >= (doc.updatedAt || 0)) return false;
     this.docs.set(doc.id, doc);
     await db.put(doc);
     this.emit();
@@ -265,6 +272,23 @@ export const store = {
     for (const f of ['time', 'endTime']) if (f in clean && !isTime(clean[f])) clean[f] = null;
     return this.write('visits', key, clean);
   },
+
+  // ---------- photos ----------
+  /** Every photo, newest date first, undated last. */
+  photos() { return sortPhotos(this.list('photos').filter((p) => p.image)); },
+  photo(key) { const d = this.get('photos', key); return d && !d.deleted && d.image ? d : null; },
+  /** One already-shrunk picture (galleryview.js). `date` is 'YYYY-MM-DD' or null — never assumed to be today. */
+  async addPhoto({ image, width, height, date = null }) {
+    const key = 'p-' + this.uid();
+    try { await this.write('photos', key, { image, width, height, caption: '', date: null, gest: null, ...photoPatch(null, { date }) }); }
+    catch (e) { this.docs.delete(`photos/${key}`); throw e; }   // it never reached this phone's storage: don't show it
+    return key;
+  },
+  savePhoto(key, patch) {
+    const prev = this.photo(key), clean = photoPatch(prev, patch);
+    return prev && Object.keys(clean).length ? this.write('photos', key, clean) : Promise.resolve(null);
+  },
+  removePhoto(key) { return this.write('photos', key, DELETED); },
 
   // ---------- results & labs ----------
   /** The six seeded records (content) + anything filled in on them (state) + custom ones, minus deleted. */

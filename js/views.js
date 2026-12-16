@@ -20,6 +20,7 @@ import { Q_FILTERS, qStatus, qPasses } from './visits.js';
 import { appointmentTitle, whenLine } from './appointments.js';
 import { remindersField, refreshReminders, turnOnReminders, turnOffReminders } from './remindersview.js';
 import { pagerCard, bindPager, wombkeepersPage } from './wombkeepersview.js';
+import { gallery, photosCard } from './galleryview.js';
 export { uiState };
 
 // ---------- shared pieces ----------
@@ -332,8 +333,10 @@ const today = {
         </button>` : `<div class="empty"><b>Nothing scheduled</b>Add the next one — OB visit, scan, class, tour, anything.</div>`}
         <button class="btn" data-appt-add>+ Appointment</button>
       </div>
+      <div data-photos-card></div>
       <button class="linkrow" data-go="notes/questions"><span>${open ? `${open} question${open === 1 ? '' : 's'} queued for the next visit` : 'No questions queued for the next visit'}<small>Anyone can add one, anytime</small></span><span class="arrow">→</span></button>
       ${overdue.length ? `<button class="linkrow" data-go="timeline"><span>${overdue.length} past event${overdue.length === 1 ? '' : 's'} not marked complete<small>Open the timeline to tick them off</small></span><span class="arrow">→</span></button>` : ''}`;
+    this.frame.querySelector('[data-photos-card]').replaceWith(photosCard());   // the same element back, so the picture doesn't flicker
   },
 };
 
@@ -1076,7 +1079,7 @@ const settings = {
       </form>
       <div class="field"><span>Backup</span>
         <div class="stack"><button class="btn" data-act="export">Export everything as JSON</button></div>
-        <small>Every check, note, question, visit, result, decision, symptom, this-week tick, listened episode and event state — the seed content is in the app itself.</small>
+        <small>Every photo, check, note, question, visit, result, decision, symptom, this-week tick, listened episode and event state — the seed content is in the app itself. Photos make the file large.</small>
       </div>
       <div class="field"><span>App</span>
         <div class="kv" style="margin-top:0">
@@ -1105,7 +1108,7 @@ export async function exportJSON() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-export const views = { today, timeline, checklists, visits, notes: notesq, resources, settings };
+export const views = { today, timeline, checklists, visits, notes: notesq, resources, settings, gallery };
 
 // ---------- DATE EDITOR ----------
 // The bottom sheet behind every tappable date (#dateSheet in index.html).

@@ -639,6 +639,37 @@ details.wa-ahead .wa-list{margin:0}
 .appt-sheet .opts{margin-bottom:0}
 .appt-sheet .stack{margin-top:var(--sp-14)}
 
+/* ---------- photo gallery (1.14.0) ---------- */
+.gallery img,.photos-card img{display:block;background:var(--neutral-bg)}
+.gal-add{position:relative;cursor:pointer}
+.gal-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.gal-add:focus-within{outline:2px solid var(--deep);outline-offset:2px}
+.gal-add.busy{opacity:.6}
+.gal-status{font-size:var(--fs-14);color:var(--ink-soft);margin:var(--sp-10) var(--sp-2) var(--sp-14)}
+.gal-status p{overflow-wrap:anywhere}
+.gal-status .bad{color:var(--warn);font-weight:700}
+.gal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-10)}
+@media (min-width:600px){.gal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gal-tile{display:flex;flex-direction:column;text-align:left;padding:0 0 var(--sp-10);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-14);overflow:hidden}
+.gal-tile:active{background:var(--surface-alt)}
+.gal-tile:focus-visible,.photos-card:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+.gal-tile img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;margin-bottom:var(--sp-8)}
+.gal-tile .ev-date,.gal-tile small{padding:0 var(--sp-12)}
+.gal-tile small{font-size:var(--fs-12-5);color:var(--ink-soft);min-height:1.55em}
+.gal-photo{background:var(--neutral-bg);border-radius:var(--r-14);overflow:hidden}
+.gal-photo img{width:auto;height:auto;max-width:100%;max-height:70vh;margin:0 auto}
+.gal-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin:var(--sp-10) 0 var(--sp-16)}
+.gal-nav small{font-size:var(--fs-13);color:var(--ink-soft);white-space:nowrap}
+.gal-nav .btn:disabled{opacity:.4;cursor:default}
+.gal-delete{margin-top:var(--sp-22)}
+.gallery .back{min-height:var(--size-44)}
+.photos-card{display:flex;align-items:center;gap:var(--sp-14);padding:var(--sp-10)}
+.photos-card img{flex:none;width:var(--size-120);height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-10)}
+.photos-text{display:block;min-width:0}
+.photos-text .ev-date{display:block}
+.photos-text .ev-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.photos-text small{font-size:var(--fs-13);color:var(--ink-soft)}
+
 /* ---------- Settings → Theme ---------- */
 .theme-opts{display:flex;gap:var(--sp-8);flex-wrap:wrap;margin-top:var(--sp-4)}
 .theme-opts .opt{display:inline-flex;align-items:center;gap:var(--sp-8)}

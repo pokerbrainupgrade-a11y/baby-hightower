@@ -13,7 +13,8 @@ note, the **This week** action card — the plan's logistics for the current wee
 and a "Next 4 weeks" expander; an empty week shows the next item instead), the
 quick-log row of the **Symptom log** — six tags, tap logs Moderate with an
 Undo, hold for Mild / Moderate / Rough and a note — the **Next appointment** card (the
-soonest Upcoming one of any category, with its + Appointment button), and, once the dating
+soonest Upcoming one of any category, with its + Appointment button), the **Photos** card (the newest
+photo and the count — it opens the gallery), and, once the dating
 ultrasound has a confirmed due date, the due-date banner) · **Timeline** (the v1 trimester timeline; every event opens its guide,
 checklist, completion toggle and notes — and every date is tappable: set the
 real date + time once you have it, or clear it to fall back to the estimate) · **Lists** (the **Budget** first — spent / committed / remaining against an
@@ -50,10 +51,17 @@ the scripted lines, fill-in fields, nice-to-haves and the ER box; and
 **Listen**: podcast episodes grouped by host, each opening in the browser, with
 a shared "listened" tick per episode).
 
+**Photos** (1.14.0) is a page, not a tab: Today → the Photos card. Add several at once; each is
+resized on the phone, then synced and kept offline. Newest first by date, undated last; every photo has a
+caption, a date with its stamped week, who added it, previous / next and Delete. A file named
+`YYYY-MM-DD…` fills its own date; any other photo waits for one. **This repo is public: real photos
+live only in the synced store, never here** — the local `photos/` folder is ignored by git.
+
 Routes: `#checklists/budget` · `#checklists/decisions` · `#visits` (the Appointments tab — the route
 keeps its name, so every old link works) / `#visits/v/<key>` / `#visits/r/<key>` /
 `#visits/symptoms` / `#visits/since` · `#notes` /
-`#notes/questions` / `#notes/notes` · `#resources` / `#resources/obcall` / `#resources/wombkeepers`. The pre-1.2 `#questions` and `#obcall` still work — the
+`#notes/questions` / `#notes/notes` · `#resources` / `#resources/obcall` / `#resources/wombkeepers` ·
+`#gallery` / `#gallery/p/<key>`. The pre-1.2 `#questions` and `#obcall` still work — the
 router redirects them.
 
 ---
@@ -107,6 +115,7 @@ npm run lists
 | `js/decisions.js` · `js/decisionsview.js` · `tests/decisions.test.js` | Open Decisions Log: seeds (titles, owners, the two target weeks), sort order, week → date under the live anchor, the close gate · the page · tests |
 | `js/visits.js` · `js/visitsview.js` · `tests/visits.test.js` | Visits + Results & labs: pure logic and seeds (types, statuses, the gestational stamp, the due-date banner) · the Appointments tab (list, the appointment page, the result page, the **+ Appointment** sheet, the calendar link) · tests, pinned to Phoenix dates across 2026→2027 |
 | `js/appointments.js` · `tests/appointments.test.js` | Appointments (1.12.0): the seven categories (absent = OB visit), the title rule, the All · OB · Other filter, "next appointment" across categories, and the `.ics` builder — America/Phoenix wall time with the TZID and a one-rule VTIMEZONE (−0700, no DST), an hour's default length by clock arithmetic, two VALARMs, RFC 5545 escaping + folding · tests at 20:00 / 23:59 / 00:01 Phoenix and on both US DST switch days |
+| `js/gallery.js` · `js/galleryview.js` · `tests/gallery.test.js` | Photo gallery (1.14.0): the date from a file's name, sort order, resize math and the size limit, the week re-stamp, delete-wins · Today's card, the grid, one photo's page and the canvas redraw (applies rotation, drops location data) · tests, including that git tracks nothing under `photos/` |
 | `js/reminders.js` · `js/remindersview.js` · `tests/reminders.test.js` | Appointment reminders (1.13.0): the 14 / 7 / 1-day rules, the copy, the sent markers and what Settings shows · this phone's permission + push subscription · tests, including the sender against an in-memory Firestore |
 | `tools/reminders/` · `.github/workflows/reminders.yml` | The daily sender, with its own `package.json` + lockfile so the app stays dependency-free · its 7:07 AM Phoenix schedule. Logs are public: counts only |
 | `js/wombkeepers.js` · `js/wombkeepersview.js` · `data/wombkeepers.json` · `tests/wombkeepers.test.js` | Wombkeepers provider content (1.10.0): the guide extract copied as-is · link + band helpers · the pager card at the top of Resources and the reference page at `#resources/wombkeepers` (fifteen collapsible sections, each with its page attribution; First Call linked at the end) · shape + helper tests. Display only — nothing reads it into logic; the one derivation is which "When to call" band starts open, from the pill's week. |
@@ -119,7 +128,7 @@ npm run lists
 | `firestore.rules` · `firebase-config.example.js` | Sync setup templates |
 
 Data model: one IndexedDB store of documents shaped `{ id: "coll/key", coll, key,
-updatedAt, updatedBy, ...fields }` across fourteen collections — `events` (per-event
+updatedAt, updatedBy, ...fields }` across fifteen collections — `events` (per-event
 done/notes, plus the confirmed `date`, `time`, `dateBy`, `dateAt` once one is
 entered), `items` (checklist checks, edits, custom items), `notes`, `questions`,
 `obcall` (first-call checks, fill-in fields and per-step notes), `resources`
@@ -146,7 +155,10 @@ Blocked / Closed, `context`, `blockedBy`, `unblocks`, `decision`, `closedAt`,
 save, never rewritten), `days` (keyed by date: `sleepHours`, `mood`, `appetite`), `weekactions` (done /
 `doneBy` / `doneAt` on the "This week" seeds, plus `custom` items with `week`,
 `title`, `category`), `devices` (one doc per phone that turned reminders on: `endpoint`,
-`keys`, `who`, `enabled`). The sender also keeps `remindersSent`
+`keys`, `who`, `enabled`), `photos` (1.14.0, one doc per photo: `image` — a JPEG data URL, long edge
+1600px at most and under 700,000 characters because Firestore caps a doc at 1 MiB — `width`, `height`,
+`caption`, `date`, `gest`; a delete also sets `image` to null, and always wins over an edit made on the
+other phone, so the picture itself is gone from both phones and the server). The sender also keeps `remindersSent`
 (`{visit}_{date}_{threshold}`) in Firestore; the phones never read it.
 Twelve OB questions are seeded as content (`SEED_QUESTIONS` in `js/visits.js`, 1.10.0): they show as Open with no doc, and the first action on one writes its doc (carrying the text). `data/pending-wombkeepers-seeds.json` holds Wombkeepers-sourced seeds for F7–F10; the app doesn't read it.
 Questions gained `askedAtVisitId`
@@ -313,7 +325,7 @@ are skipped. Tapping a reminder opens that appointment.
 
 Settings → **Export everything as JSON**. On iPhone this opens the share sheet
 (save to Files, AirDrop to the Mac, etc.); elsewhere it downloads a file. The
-export contains every check, note, question and event state. The seed content
+export contains every photo, check, note, question and event state; photos make it large. The seed content
 (timeline, guide, list items) lives in the app itself.
 
 ---
