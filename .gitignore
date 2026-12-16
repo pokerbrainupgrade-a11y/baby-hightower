@@ -3,3 +3,6 @@
 
 .DS_Store
 node_modules/
+
+# Real photos: this repo is public. They live only in the synced store, never here.
+/[Pp]hotos/
